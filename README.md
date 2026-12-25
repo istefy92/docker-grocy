@@ -1,7 +1,7 @@
 # docker-grocy
 
 Container image for [Grocy](https://github.com/grocy/grocy), published as
-`ghcr.io/dinth/grocy`.
+`ghcr.io/istefy92/grocy` in this FM14 fork. Based on [Dinth/docker-grocy](https://github.com/Dinth/docker-grocy).
 
 This is a continuation of [linuxserver/docker-grocy](https://github.com/linuxserver/docker-grocy),
 which LinuxServer.io deprecated on 2026-12-19
@@ -37,7 +37,7 @@ fixes. Each image is started and checked to answer HTTP before it is pushed.
 ```yaml
 services:
   grocy:
-    image: ghcr.io/dinth/grocy:4.8.1
+    image: ghcr.io/istefy92/grocy:4.8.1
     environment:
       PUID: "1000"
       PGID: "1000"
