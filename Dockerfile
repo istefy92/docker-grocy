@@ -9,8 +9,8 @@ ARG BUILD_DATE
 ARG VERSION
 # Grocy release tag, e.g. v4.8.1. The workflow always passes it.
 ARG GROCY_RELEASE
-LABEL build_version="Dinth/docker-grocy version:- ${VERSION} Build-date:- ${BUILD_DATE}"
-LABEL org.opencontainers.image.source="https://github.com/Dinth/docker-grocy"
+LABEL build_version="istefy92/docker-grocy version:- ${VERSION} Build-date:- ${BUILD_DATE}"
+LABEL org.opencontainers.image.source="https://github.com/istefy92/docker-grocy"
 LABEL org.opencontainers.image.description="Grocy on the LinuxServer.io Alpine/nginx base image (continuation of the deprecated linuxserver/docker-grocy)"
 LABEL org.opencontainers.image.licenses="GPL-3.0-only"
 
