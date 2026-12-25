@@ -1,4 +1,4 @@
-# Builds ghcr.io/dinth/grocy.
+# Builds ghcr.io/istefy92/grocy.
 # - Daily: builds as soon as a new Grocy release appears (tag not on ghcr yet).
 # - Mondays: rebuilds the current release, to pick up base image (Alpine,
 #   PHP, nginx) security fixes from LinuxServer.io.
@@ -28,7 +28,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  IMAGE: ghcr.io/dinth/grocy
+  IMAGE: ghcr.io/istefy92/grocy
 
 jobs:
   build:
