@@ -32,6 +32,27 @@ A daily GitHub Actions run builds a new Grocy release as soon as it appears.
 Every Monday the current release is rebuilt to pick up base image security
 fixes. Each image is started and checked to answer HTTP before it is pushed.
 
+## Dependency updates
+
+The [Mend Renovate app](https://developer.mend.io/github/istefy92/docker-grocy)
+checks the Dockerfile and GitHub Actions. The repository's `renovate.json`
+enables digest tracking for the LinuxServer base image. Updates require manual
+review and merge. Community jobs are normally scheduled about every four
+hours, with additional runs possible after relevant repository events.
+
+The [build workflow](.github/workflows/build.yml) independently checks for new
+Grocy releases daily and rebuilds on Mondays for base package updates. Merging
+a change to `main` also triggers a build. The workflow smoke-tests the image
+before publishing it to GHCR. FM14's separate Gitea Renovate instance watches
+the published image tags and digests for deployment.
+
+## Branch protection
+
+The `main` branch requires pull requests, including for administrators.
+No additional approval is required for the single-maintainer workflow.
+Force pushes and branch deletion are disabled. Required PR checks are not yet
+configured because the build currently runs on pushes to `main`.
+
 ## Usage
 
 ```yaml
