@@ -2,13 +2,18 @@
 # - Daily: builds as soon as a new Grocy release appears (tag not on ghcr yet).
 # - Mondays: rebuilds the current release, to pick up base image (Alpine,
 #   PHP, nginx) security fixes from LinuxServer.io.
-# - Push to main / manual run: always builds (manual run can pick a release).
+# - Non-documentation push to main / manual run: always builds.
 # Every build is started and checked to answer HTTP before it is pushed.
 name: build
 
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'README.md'
+      - 'SECURITY.md'
+      - 'CONTRIBUTING.md'
+      - 'docs/**'
   schedule:
     - cron: "23 4 * * *"
   workflow_dispatch:
