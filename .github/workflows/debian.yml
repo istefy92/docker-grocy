@@ -67,6 +67,12 @@ jobs:
             fi
             sleep 3
           done
+          if [[ "$ready" != true ]]; then
+            echo "Final HTTP response and redirect chain:"
+            curl --max-time 15 --max-redirs 5 -LsS -D - -o /dev/null -w 'HTTP %{http_code} redirects %{num_redirects} final %{url_effective}\n' "http://$address/" || true
+            docker exec "$container" ls -la /config/data /config/data/viewcache /app/www/data || true
+            docker exec -u 1000:1000 "$container" php -r 'foreach (["/config/data", "/config/data/viewcache", "/app/www/data"] as $p) echo "$p writable=", is_writable($p) ? "yes" : "no", PHP_EOL;' || true
+          fi
           [[ "$ready" == true ]]
           [[ "$(docker exec "$container" stat -c %u /config/data/grocy.db)" == 1000 ]]
           docker exec "$container" php -r '$db = new PDO("sqlite:/config/data/grocy.db"); if ($db->query("PRAGMA integrity_check")->fetchColumn() !== "ok") exit(1); echo "SQLite integrity OK", PHP_EOL;'
