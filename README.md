@@ -81,6 +81,9 @@ backup before deploying them.
 The `Dockerfile.debian` build uses PHP-FPM on Debian Trixie with Nginx.
 It is experimental and has no published GHCR tag. The existing Alpine image
 and its deployment remain unchanged.
+Debian-only and workflow/Renovate configuration changes do not publish the
+Alpine image. After editing only `build.yml`, run the `build` workflow manually
+if a production build is intended.
 
 Build and test locally with Bash, Docker and curl:
 
