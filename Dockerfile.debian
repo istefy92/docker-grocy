@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
 # Experimental Debian variant. The production Alpine Dockerfile is unchanged.
+FROM node:24-trixie-slim@sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e3079865fbd991101784c896fe6 AS node
 FROM php:8.5-fpm-trixie@sha256:e4a0ce80fc551507e3cd4181d23bb29f6fcc7dd1e03421126abe57a5603320a2 AS php-base
 RUN apt-get update && apt-get install -y --no-install-recommends \
     bash ca-certificates nginx tzdata libfreetype6 libicu76 libjpeg62-turbo \
@@ -8,6 +9,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 FROM composer:2@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e AS composer
 FROM php-base AS build
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
 RUN apt-get update && apt-get install -y --no-install-recommends \
     $PHPIZE_DEPS curl git unzip nodejs npm libfreetype6-dev libicu-dev \
     libjpeg62-turbo-dev libldap2-dev libonig-dev libpng-dev libsqlite3-dev \
