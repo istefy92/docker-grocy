@@ -76,6 +76,24 @@ the LinuxServer base-image digest. Changes to `main` can trigger a build;
 documentation-only changes are excluded. Review updates and test against a
 backup before deploying them.
 
+## SQLite migration tests
+
+The compatibility workflow builds an image locally and upgrades a disposable
+volume from the pinned LinuxServer Grocy 4.8.0 image. It creates a synthetic
+product and checks SQLite integrity, migration progress, data persistence and
+a container restart. The publishing workflow runs the same check before
+pushing an image.
+
+To run it locally after building an image named `grocy:compat`:
+
+```bash
+bash tests/migration-test.sh grocy:compat
+```
+
+The test creates and removes its own Docker volume and containers. It needs
+Docker, Bash and curl. Never point it at a production volume. The pinned
+baseline should be updated deliberately when testing newer upgrade paths.
+
 ## Security and contributions
 
 See [SECURITY.md](SECURITY.md) for private vulnerability reporting. For ordinary
