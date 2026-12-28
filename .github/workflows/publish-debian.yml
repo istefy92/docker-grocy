@@ -1,0 +1,64 @@
+name: Publish tested Debian image
+
+on:
+  workflow_dispatch:
+    inputs:
+      grocy_release:
+        description: Grocy release tag
+        required: true
+        default: v4.8.1
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate release
+        env:
+          RELEASE: ${{ inputs.grocy_release }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+      - name: Build candidate
+        env:
+          RELEASE: ${{ inputs.grocy_release }}
+        run: |
+          set -euo pipefail
+          docker build --pull -f Dockerfile.debian --build-arg "GROCY_RELEASE=$RELEASE" \
+            --label "org.opencontainers.image.source=https://github.com/istefy92/docker-grocy" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" -t grocy:debian-tested .
+      - name: Test SQLite migration and persistence
+        run: bash tests/migration-test.sh grocy:debian-tested
+      - name: Test fresh installation
+        run: |
+          set -euo pipefail
+          container="$(docker run -d -p 127.0.0.1::80 grocy:debian-tested)"
+          trap 'docker rm -fv "$container" >/dev/null 2>&1 || true' EXIT
+          address="$(docker port "$container" 80/tcp)"
+          for i in $(seq 1 60); do
+            if [[ "$(curl --max-time 20 --max-redirs 5 -Ls -o /dev/null -w '%{http_code}' "http://$address/" || true)" == 200 ]] \
+              && docker exec "$container" test -s /config/data/grocy.db; then
+              exit 0
+            fi
+            sleep 3
+          done
+          docker logs "$container"
+          exit 1
+      - name: Publish tested image
+        env:
+          RELEASE: ${{ inputs.grocy_release }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/istefy92/grocy:${RELEASE#v}-debian-${GITHUB_SHA:0:12}"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag grocy:debian-tested "$image"
+          docker push "$image"
+          echo "Published image:" >> "$GITHUB_STEP_SUMMARY"
+          docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$image" >> "$GITHUB_STEP_SUMMARY"
