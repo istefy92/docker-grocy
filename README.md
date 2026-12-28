@@ -76,6 +76,25 @@ the LinuxServer base-image digest. Changes to `main` can trigger a build;
 documentation-only changes are excluded. Review updates and test against a
 backup before deploying them.
 
+## Experimental Debian variant
+
+The `Dockerfile.debian` build uses PHP-FPM on Debian Trixie with Nginx.
+It is experimental and has no published GHCR tag. The existing Alpine image
+and its deployment remain unchanged.
+
+Build and test locally with Bash, Docker and curl:
+
+```bash
+docker build -f Dockerfile.debian --build-arg GROCY_RELEASE=v4.8.1 -t grocy:debian .
+bash tests/migration-test.sh grocy:debian
+```
+
+The [Debian workflow](.github/workflows/debian.yml) also checks a fresh
+installation. The image supports `PUID`, `PGID`, `TZ` and the `/config` mount.
+It serves HTTP on port 80. TLS and LinuxServer's Nginx configuration files
+are not managed by this variant. Review any custom proxy configuration before
+testing a migration. Use a copy of the data for any evaluation.
+
 ## SQLite migration tests
 
 The compatibility workflow builds an image locally and upgrades a disposable
