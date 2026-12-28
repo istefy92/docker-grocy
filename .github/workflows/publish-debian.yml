@@ -42,7 +42,7 @@ jobs:
           trap 'docker rm -fv "$container" >/dev/null 2>&1 || true' EXIT
           address="$(docker port "$container" 80/tcp)"
           for i in $(seq 1 60); do
-            if [[ "$(curl --max-time 10 -s -o /dev/null -w '%{http_code}' "http://$address/login" || true)" == 200 ]] \
+            if [[ "$(curl --max-time 20 --max-redirs 5 -Ls -o /dev/null -w '%{http_code}' "http://$address/" || true)" == 200 ]] \
               && docker exec "$container" test -s /config/data/grocy.db; then
               exit 0
             fi
