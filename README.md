@@ -79,10 +79,23 @@ backup before deploying them.
 ## Debian variant
 
 The `Dockerfile.debian` build uses PHP-FPM on Debian Trixie with Nginx.
-The manually triggered [publishing workflow](.github/workflows/publish-debian.yml)
-publishes tested images under versioned `<version>-debian-<commit>` tags.
-The regular `build` workflow publishes the Alpine variant. Pin the desired
-Debian tag and digest for reproducible deployments.
+The daily [build workflow](.github/workflows/build.yml) publishes the Alpine
+variant. Debian images are published separately using the manually triggered
+[Publish tested Debian image](.github/workflows/publish-debian.yml) workflow
+on `main`. Supply a Grocy release tag such as `v4.8.1`.
+
+The publishing workflow builds the image, tests a fresh installation and
+SQLite migration, runs the non-blocking Trivy scan, then pushes the tested
+image to GHCR as `<version>-debian-<commit>`. Use the resulting digest in
+Compose for a reproducible deployment. Review the build and back up `/config`
+before updating.
+
+The [Debian compatibility workflow](.github/workflows/debian.yml) also tests
+changes without publishing an image. The variant supports `PUID`, `PGID`,
+`TZ` and the `/config` mount. It serves HTTP on port 80. TLS and
+LinuxServer's Nginx configuration files are not managed by this variant.
+Review custom proxy configuration before migrating. Use a copy of the data
+for testing.
 
 Build and test locally with Bash, Docker and curl:
 
@@ -91,24 +104,29 @@ docker build -f Dockerfile.debian --build-arg GROCY_RELEASE=v4.8.1 -t grocy:debi
 bash tests/migration-test.sh grocy:debian
 ```
 
-The [Debian workflow](.github/workflows/debian.yml) also checks a fresh
-installation. The image supports `PUID`, `PGID`, `TZ` and the `/config` mount.
-It serves HTTP on port 80. TLS and LinuxServer's Nginx configuration files
-are not managed by this variant. Review custom proxy configuration before
-testing a migration. Use a copy of the data for any evaluation.
+[Renovate](renovate.json) limits PHP in `Dockerfile.debian` to the 8.5
+FPM Trixie series while Grocy requires PHP 8.5. Patch and digest updates
+remain enabled. Review upstream Composer requirements and test a separate
+build before allowing PHP 8.6.
 
 ## Image security reports
 
-Trivy scans locally built Alpine and Debian images in the build, publishing
-and compatibility workflows. Each run includes a summary and a downloadable
-JSON artifact retained for 14 days. Critical findings produce a GitHub Actions
-warning. Scan failures also produce a warning. Neither currently blocks
-publication. Review findings and available fixes before deploying an image.
-A clean scan does not guarantee that the image is secure.
+[Trivy](https://trivy.dev/docs/latest/guide/scanner/vulnerability/) scans
+locally built Alpine and Debian images in the build, publishing and
+compatibility workflows. The scan covers known vulnerabilities in detected
+packages. A clean report does not guarantee that the image is secure.
 
-The Debian Dockerfile's PHP dependency is limited by Renovate to the 8.5
-FPM Trixie series while Grocy requires PHP 8.5. Review upstream Composer
-requirements and test a separate build before allowing PHP 8.6.
+To review a report, open the repository's **Actions** tab, select the workflow
+run and read its **Summary**. Download the corresponding `trivy-*` JSON
+report under **Artifacts** at the bottom of the run page. Sign in to GitHub
+if prompted. Artifacts are retained for 14 days.
+
+Critical findings and scan failures produce warnings. Neither currently
+blocks publication. A failed scan may have no report artifact. Review the
+findings, the distribution's security tracker and the actual deployment
+context before deciding on an update. These reports describe the image built
+in that run. Scan a deployed image by its digest when assessing that exact
+deployment.
 
 ## SQLite migration tests
 
