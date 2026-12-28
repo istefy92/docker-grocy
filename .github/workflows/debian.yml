@@ -3,6 +3,7 @@ name: Debian compatibility
 on:
   pull_request:
     paths:
+      - '.github/actions/trivy-report/**'
       - 'Dockerfile.debian'
       - 'debian/**'
       - 'tests/**'
@@ -11,6 +12,7 @@ on:
   push:
     branches: [main]
     paths:
+      - '.github/actions/trivy-report/**'
       - 'Dockerfile.debian'
       - 'debian/**'
       - 'tests/**'
@@ -39,6 +41,12 @@ jobs:
         env:
           GROCY_RELEASE: ${{ steps.release.outputs.tag }}
         run: docker build --pull -f Dockerfile.debian --build-arg "GROCY_RELEASE=$GROCY_RELEASE" -t grocy:debian .
+      - name: Scan grocy:debian with Trivy
+        uses: ./.github/actions/trivy-report
+        with:
+          image: grocy:debian
+          report-name: debian-test
+
       - name: Show runtime versions
         run: docker run --rm --entrypoint php grocy:debian -r 'echo PHP_VERSION, " / SQLite ", (new PDO("sqlite::memory:"))->query("select sqlite_version()")->fetchColumn(), PHP_EOL;'
       - name: Test fresh installation
