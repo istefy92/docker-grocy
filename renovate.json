@@ -10,6 +10,16 @@
         "ghcr.io/linuxserver/baseimage-alpine-nginx"
       ],
       "pinDigests": true
+    },
+    {
+      "matchPackageNames": [
+        "php",
+        "composer"
+      ],
+      "matchFileNames": [
+        "Dockerfile.debian"
+      ],
+      "pinDigests": true
     }
   ]
 }
