@@ -1,7 +1,8 @@
 # docker-grocy
 
-Container image for [Grocy](https://github.com/grocy/grocy), published as
-`ghcr.io/istefy92/grocy` in this FM14 fork. Based on [Dinth/docker-grocy](https://github.com/Dinth/docker-grocy).
+Unofficial [Grocy](https://github.com/grocy/grocy) container image for FM14,
+published as `ghcr.io/istefy92/grocy`. Based on
+[Dinth/docker-grocy](https://github.com/Dinth/docker-grocy).
 
 This is a continuation of [linuxserver/docker-grocy](https://github.com/linuxserver/docker-grocy),
 which LinuxServer.io deprecated on 2026-12-19
@@ -24,13 +25,14 @@ Changes from the last LinuxServer.io build (`4.8.0-ls355`):
 
 | Tag | Meaning |
 | --- | --- |
-| `4.8.1` | Grocy 4.8.1, rebuilt weekly on the current base image |
-| `4.8.1-20261221` | One specific build, never overwritten |
-| `latest` | The newest Grocy release |
+| `4.8.1` | Grocy 4.8.1, rebuilt on Mondays on the current base image; mutable |
+| `4.8.1-20261221` | Date-stamped build; a second build on the same UTC day can overwrite it |
+| `latest` | The most recently published build; mutable |
 
-A daily GitHub Actions run builds a new Grocy release as soon as it appears.
-Every Monday the current release is rebuilt to pick up base image security
-fixes. Each image is started and checked to answer HTTP before it is pushed.
+GitHub Actions checks daily for new Grocy releases and builds missing versions.
+On Mondays (UTC), it also rebuilds the current release to pick up base image
+security fixes. Each build is started and checked for HTTP responses before
+publication. Pin the image by digest when an exact build is required.
 
 ## Dependency updates
 
@@ -71,6 +73,12 @@ services:
 
 Switching from `linuxserver/grocy`: change only the `image:` line and keep the
 same `/config` volume.
+
+## FM14 deployment
+
+FM14 uses the versioned GHCR image in its Grocy stack. Renovate proposes
+image and digest updates for review in the infrastructure repository. Back up
+`/config` before upgrading Grocy, especially across major releases.
 
 ## License
 
