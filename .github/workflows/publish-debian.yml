@@ -50,6 +50,12 @@ jobs:
           done
           docker logs "$container"
           exit 1
+      - name: Scan grocy:debian-tested with Trivy
+        uses: ./.github/actions/trivy-report
+        with:
+          image: grocy:debian-tested
+          report-name: debian-publish
+
       - name: Publish tested image
         env:
           RELEASE: ${{ inputs.grocy_release }}

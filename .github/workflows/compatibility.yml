@@ -3,6 +3,7 @@ name: SQLite compatibility
 on:
   pull_request:
     paths:
+      - '.github/actions/trivy-report/**'
       - 'Dockerfile'
       - 'root/**'
       - 'tests/**'
@@ -11,6 +12,7 @@ on:
   push:
     branches: [main]
     paths:
+      - '.github/actions/trivy-report/**'
       - 'Dockerfile'
       - 'root/**'
       - 'tests/**'
@@ -39,5 +41,11 @@ jobs:
         env:
           GROCY_RELEASE: ${{ steps.release.outputs.tag }}
         run: docker build --pull --build-arg "GROCY_RELEASE=$GROCY_RELEASE" -t grocy:compat .
+      - name: Scan grocy:compat with Trivy
+        uses: ./.github/actions/trivy-report
+        with:
+          image: grocy:compat
+          report-name: sqlite-test
+
       - name: Test SQLite upgrade
         run: bash tests/migration-test.sh grocy:compat
