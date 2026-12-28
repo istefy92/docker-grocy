@@ -7,6 +7,7 @@ on:
       - 'debian/**'
       - 'tests/**'
       - '.github/workflows/debian.yml'
+      - '.github/workflows/publish-debian.yml'
   push:
     branches: [main]
     paths:
@@ -14,6 +15,7 @@ on:
       - 'debian/**'
       - 'tests/**'
       - '.github/workflows/debian.yml'
+      - '.github/workflows/publish-debian.yml'
   workflow_dispatch:
 
 permissions:
