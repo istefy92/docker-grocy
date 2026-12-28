@@ -52,11 +52,18 @@ jobs:
           container="$(docker run -d -v "$volume:/config" -p 127.0.0.1::80 grocy:debian)"
           address="$(docker port "$container" 80/tcp)"
           ready=false
-          for i in $(seq 1 90); do
+          for i in $(seq 1 20); do
             code="$(curl --max-time 30 --max-redirs 5 -Ls -o /dev/null -w '%{http_code}' "http://$address/" || true)"
             if [[ "$code" == 200 ]] && docker exec "$container" test -s /config/data/grocy.db; then
               ready=true
               break
+            fi
+            if [[ "$i" == 1 ]]; then
+              echo "Initial HTTP response:"
+              curl --max-time 10 -sS -D - -o /dev/null "http://$address/" || true
+              echo "Login HTTP response:"
+              curl --max-time 10 -sS -D - -o /dev/null "http://$address/login" || true
+              docker exec "$container" ls -la /config/data || true
             fi
             sleep 3
           done
