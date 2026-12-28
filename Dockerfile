@@ -3,7 +3,7 @@
 # Grocy on the LinuxServer.io Alpine/nginx base image. Based on
 # linuxserver/docker-grocy, which LinuxServer.io deprecated on 2026-12-19.
 # The base image is still maintained by LinuxServer.io.
-FROM ghcr.io/linuxserver/baseimage-alpine-nginx:3.24
+FROM ghcr.io/linuxserver/baseimage-alpine-nginx:3.24@sha256:3e4a9123bea99c58641b7222df64b487bc8863dfdae60e432235a1af8186569d
 
 ARG BUILD_DATE
 ARG VERSION
