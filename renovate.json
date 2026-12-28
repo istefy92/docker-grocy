@@ -21,6 +21,16 @@
         "Dockerfile.debian"
       ],
       "pinDigests": true
+    },
+    {
+      "matchPackageNames": [
+        "php"
+      ],
+      "matchFileNames": [
+        "Dockerfile.debian"
+      ],
+      "allowedVersions": "/^8\\.5(\\.[0-9]+)?-fpm-trixie$/",
+      "pinDigests": true
     }
   ]
 }
