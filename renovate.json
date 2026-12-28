@@ -14,7 +14,8 @@
     {
       "matchPackageNames": [
         "php",
-        "composer"
+        "composer",
+        "node"
       ],
       "matchFileNames": [
         "Dockerfile.debian"
