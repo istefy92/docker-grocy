@@ -46,6 +46,13 @@ a change to `main` also triggers a build. The workflow smoke-tests the image
 before publishing it to GHCR. FM14's separate Gitea Renovate instance watches
 the published image tags and digests for deployment.
 
+## Branch protection
+
+The `main` branch requires pull requests, including for administrators.
+No additional approval is required for the single-maintainer workflow.
+Force pushes and branch deletion are disabled. Required PR checks are not yet
+configured because the build currently runs on pushes to `main`.
+
 ## Usage
 
 ```yaml
