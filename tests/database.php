@@ -20,9 +20,9 @@ if ($mode === 'seed') {
     $db->exec("INSERT INTO quantity_units (name) VALUES ('Migration test unit')");
     $unit = (int) $db->lastInsertId();
     $insert = $db->prepare('INSERT INTO products
-        (name, location_id, qu_id_purchase, qu_id_stock, qu_factor_purchase_to_stock)
-        VALUES (?, ?, ?, ?, ?)');
-    $insert->execute(['Migration test product', $location, $unit, $unit, 1]);
+        (name, location_id, qu_id_purchase, qu_id_stock)
+        VALUES (?, ?, ?, ?)');
+    $insert->execute(['Migration test product', $location, $unit, $unit]);
     $db->commit();
 } elseif ($mode === 'verify') {
     $count = $db->query("SELECT COUNT(*) FROM products p
