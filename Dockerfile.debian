@@ -1,0 +1,46 @@
+# syntax=docker/dockerfile:1
+# Experimental Debian variant. The production Alpine Dockerfile is unchanged.
+FROM php:8.5-fpm-trixie@sha256:e4a0ce80fc551507e3cd4181d23bb29f6fcc7dd1e03421126abe57a5603320a2 AS php-base
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    bash ca-certificates nginx tzdata libfreetype6 libicu76 libjpeg62-turbo \
+    libldap2 libonig5 libpng16-16t64 libsqlite3-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+FROM composer:2@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e AS composer
+FROM php-base AS build
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    $PHPIZE_DEPS curl git unzip nodejs npm libfreetype6-dev libicu-dev \
+    libjpeg62-turbo-dev libldap2-dev libonig-dev libpng-dev libsqlite3-dev \
+    && rm -rf /var/lib/apt/lists/* \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-configure ldap --with-ldap \
+    && docker-php-ext-install -j"$(nproc)" gd intl mbstring ldap \
+    && for ext in pdo_sqlite sqlite3; do \
+         if ! php -m | grep -qi "^$ext$"; then docker-php-ext-install -j"$(nproc)" "$ext"; fi; \
+       done \
+    && npm install -g yarn@1.22.22
+COPY --from=composer /usr/bin/composer /usr/local/bin/composer
+ARG GROCY_RELEASE
+WORKDIR /app/www
+RUN test -n "$GROCY_RELEASE" \
+    && curl -fsSL "https://github.com/grocy/grocy/archive/${GROCY_RELEASE}.tar.gz" \
+       | tar -xz --strip-components=1 -C /app/www \
+    && COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --prefer-dist \
+    && yarn install --production --frozen-lockfile \
+    && mv /app/www/data /defaults-data \
+    && ln -s /config/data /app/www/data
+
+FROM php-base AS runtime
+COPY --from=build /usr/local/lib/php/extensions/ /usr/local/lib/php/extensions/
+COPY --from=build /usr/local/etc/php/conf.d/ /usr/local/etc/php/conf.d/
+COPY --from=build /app/www /app/www
+COPY --from=build /defaults-data /defaults-data
+COPY debian/nginx.conf /etc/nginx/conf.d/grocy.conf
+COPY debian/entrypoint.sh /usr/local/bin/grocy-entrypoint
+RUN rm -f /etc/nginx/sites-enabled/default \
+    && chmod +x /usr/local/bin/grocy-entrypoint
+ENV PUID=1000 PGID=1000 TZ=Etc/UTC
+WORKDIR /app/www
+EXPOSE 80
+VOLUME /config
+ENTRYPOINT ["/usr/local/bin/grocy-entrypoint"]
