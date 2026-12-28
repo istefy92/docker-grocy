@@ -3,7 +3,7 @@ set -euo pipefail
 
 candidate="${1:?Usage: bash tests/migration-test.sh IMAGE}"
 # Last LinuxServer Grocy 4.8.0 build, pinned to its multi-platform manifest.
-baseline="docker.io/linuxserver/grocy:v4.8.0-ls355@sha256:59ccbca5983fa1dd2d1a2c4cd5fdd9c9bebbbd0fd4a6caa06aa1588547fb7bc4"
+baseline="ghcr.io/linuxserver/grocy:v4.8.0-ls355@sha256:59ccbca5983fa1dd2d1a2c4cd5fdd9c9bebbbd0fd4a6caa06aa1588547fb7bc4"
 volume=""
 container=""
 tests_dir="$(cd "$(dirname "$0")" && pwd)"
