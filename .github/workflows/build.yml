@@ -15,6 +15,11 @@ on:
       - 'CONTRIBUTING.md'
       - 'docs/**'
       - 'tests/**'
+      - 'Dockerfile.debian'
+      - 'debian/**'
+      - '.github/workflows/debian.yml'
+      - '.github/workflows/build.yml'
+      - 'renovate.json'
       - '.github/workflows/compatibility.yml'
   schedule:
     - cron: "23 4 * * *"

@@ -1,0 +1,80 @@
+name: Debian compatibility
+
+on:
+  pull_request:
+    paths:
+      - 'Dockerfile.debian'
+      - 'debian/**'
+      - 'tests/**'
+      - '.github/workflows/debian.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'Dockerfile.debian'
+      - 'debian/**'
+      - 'tests/**'
+      - '.github/workflows/debian.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  debian:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Resolve latest Grocy release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$(gh api repos/grocy/grocy/releases/latest --jq .tag_name)"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Build Debian candidate locally
+        env:
+          GROCY_RELEASE: ${{ steps.release.outputs.tag }}
+        run: docker build --pull -f Dockerfile.debian --build-arg "GROCY_RELEASE=$GROCY_RELEASE" -t grocy:debian .
+      - name: Show runtime versions
+        run: docker run --rm --entrypoint php grocy:debian -r 'echo PHP_VERSION, " / SQLite ", (new PDO("sqlite::memory:"))->query("select sqlite_version()")->fetchColumn(), PHP_EOL;'
+      - name: Test fresh installation
+        run: |
+          set -euo pipefail
+          volume="$(docker volume create)"
+          container=""
+          cleanup() {
+            if [[ -n "$container" ]]; then docker logs "$container" || true; docker rm -f "$container" >/dev/null || true; fi
+            docker volume rm "$volume" >/dev/null || true
+          }
+          trap cleanup EXIT
+          container="$(docker run -d -v "$volume:/config" -p 127.0.0.1::80 grocy:debian)"
+          address="$(docker port "$container" 80/tcp)"
+          ready=false
+          for i in $(seq 1 20); do
+            code="$(curl --max-time 30 --max-redirs 5 -Ls -o /dev/null -w '%{http_code}' "http://$address/" || true)"
+            if [[ "$code" == 200 ]] && docker exec "$container" test -s /config/data/grocy.db; then
+              ready=true
+              break
+            fi
+            if [[ "$i" == 1 ]]; then
+              echo "Initial HTTP response:"
+              curl --max-time 10 -sS -D - -o /dev/null "http://$address/" || true
+              echo "Login HTTP response:"
+              curl --max-time 10 -sS -D - -o /dev/null "http://$address/login" || true
+              docker exec "$container" ls -la /config/data || true
+            fi
+            sleep 3
+          done
+          if [[ "$ready" != true ]]; then
+            echo "Final HTTP response and redirect chain:"
+            curl --max-time 15 --max-redirs 5 -LsS -D - -o /dev/null -w 'HTTP %{http_code} redirects %{num_redirects} final %{url_effective}\n' "http://$address/" || true
+            docker exec "$container" ls -la /config/data /config/data/viewcache /app/www/data || true
+            docker exec -u 1000:1000 "$container" php -r 'foreach (["/config/data", "/config/data/viewcache", "/app/www/data"] as $p) echo "$p writable=", is_writable($p) ? "yes" : "no", PHP_EOL;' || true
+          fi
+          [[ "$ready" == true ]]
+          [[ "$(docker exec "$container" stat -c %u /config/data/grocy.db)" == 1000 ]]
+          docker exec "$container" php -r '$db = new PDO("sqlite:/config/data/grocy.db"); if ($db->query("PRAGMA integrity_check")->fetchColumn() !== "ok") exit(1); echo "SQLite integrity OK", PHP_EOL;'
+      - name: Test upgrade and persistence
+        run: bash tests/migration-test.sh grocy:debian
