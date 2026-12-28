@@ -1,61 +1,18 @@
 # docker-grocy
 
-Unofficial [Grocy](https://github.com/grocy/grocy) container image for FM14,
-published as `ghcr.io/istefy92/grocy`. Based on
-[Dinth/docker-grocy](https://github.com/Dinth/docker-grocy).
+An unofficial container image for [Grocy](https://github.com/grocy/grocy), published as
+`ghcr.io/istefy92/grocy`. Based on
+[Dinth/docker-grocy](https://github.com/Dinth/docker-grocy) and the original
+[LinuxServer.io image](https://github.com/linuxserver/docker-grocy), which was
+[deprecated](https://info.linuxserver.io/issues/2026-12-19-grocy/).
 
-This is a continuation of [linuxserver/docker-grocy](https://github.com/linuxserver/docker-grocy),
-which LinuxServer.io deprecated on 2026-12-19
-([notice](https://info.linuxserver.io/issues/2026-12-19-grocy/)). It keeps
-their Dockerfile and init scripts and still builds on their maintained
-`baseimage-alpine-nginx`, so it is a drop-in replacement: same `/config`
-layout, same `PUID`/`PGID`/`TZ` variables, same ports. This is a personal
-build. It is not affiliated with or supported by LinuxServer.io or the Grocy
-project.
+This is a community-maintained image. It is not affiliated with or supported
+by Grocy or LinuxServer.io. The image retains the LinuxServer-style `/config`
+layout and `PUID`, `PGID` and `TZ` settings.
 
-Changes from the last LinuxServer.io build (`4.8.0-ls355`):
+## Quick start
 
-- Uses Alpine's own `sqlite-libs` again instead of one pinned from Alpine edge.
-  Grocy 4.8.1+ supports the affected SQLite 3.54.x
-  ([grocy/grocy#3034](https://github.com/grocy/grocy/issues/3034)).
-- Removed the deprecation notice and LinuxServer.io's CI (Jenkins, templates).
-- amd64 only.
-
-## Tags
-
-| Tag | Meaning |
-| --- | --- |
-| `4.8.1` | Grocy 4.8.1, rebuilt on Mondays on the current base image; mutable |
-| `4.8.1-20261221` | Date-stamped build; a second build on the same UTC day can overwrite it |
-| `latest` | The most recently published build; mutable |
-
-GitHub Actions checks daily for new Grocy releases and builds missing versions.
-On Mondays (UTC), it also rebuilds the current release to pick up base image
-security fixes. Each build is started and checked for HTTP responses before
-publication. Pin the image by digest when an exact build is required.
-
-## Dependency updates
-
-The [Mend Renovate app](https://developer.mend.io/github/istefy92/docker-grocy)
-checks the Dockerfile and GitHub Actions. The repository's `renovate.json`
-enables digest tracking for the LinuxServer base image. Updates require manual
-review and merge. Community jobs are normally scheduled about every four
-hours, with additional runs possible after relevant repository events.
-
-The [build workflow](.github/workflows/build.yml) independently checks for new
-Grocy releases daily and rebuilds on Mondays for base package updates. Merging
-a change to `main` also triggers a build. The workflow smoke-tests the image
-before publishing it to GHCR. FM14's separate Gitea Renovate instance watches
-the published image tags and digests for deployment.
-
-## Branch protection
-
-The `main` branch requires pull requests, including for administrators.
-No additional approval is required for the single-maintainer workflow.
-Force pushes and branch deletion are disabled. Required PR checks are not yet
-configured because the build currently runs on pushes to `main`.
-
-## Usage
+Create a `compose.yaml`:
 
 ```yaml
 services:
@@ -66,21 +23,68 @@ services:
       PGID: "1000"
       TZ: "Etc/UTC"
     volumes:
-      - /path/to/grocy/config:/config
+      - ./grocy-config:/config
     ports:
-      - 9283:80
+      - "127.0.0.1:9283:80"
+    restart: unless-stopped
 ```
 
-Switching from `linuxserver/grocy`: change only the `image:` line and keep the
-same `/config` volume.
+Set PUID and PGID to the IDs of the account that should own the config files.
+Run `docker compose up -d`, then open http://localhost:9283 on the Docker host.
+Change the default Grocy credentials immediately. For remote access, configure
+a secured reverse proxy or use a trusted network; the example binds only to
+localhost. The published image currently targets **amd64**.
 
-## FM14 deployment
+## Migrating from LinuxServer.io
 
-FM14 uses the versioned GHCR image in its Grocy stack. Renovate proposes
-image and digest updates for review in the infrastructure repository. Back up
-`/config` before upgrading Grocy, especially across major releases.
+1. Stop the old Grocy container and back up the entire host directory mounted
+   at `/config`, including the SQLite database. Keep the backup outside that
+   directory.
+2. Keep the existing volume mount and environment settings. Change the
+   `image:` value to a suitable `ghcr.io/istefy92/grocy` version.
+3. Run `docker compose pull grocy` and `docker compose up -d grocy`.
+4. Open the root page to allow any Grocy database migrations to finish, then
+   verify your data and login.
 
-## License
+If a migration fails, stop the container and restore the matching pre-upgrade
+backup together with the previous image. Do not run an older image against a
+migrated database without checking compatibility.
 
-GPL-3.0, as the original LinuxServer.io repository (see `LICENSE`). Git
-history before the fork is LinuxServer.io's.
+## Tags and updates
+
+| Tag | Meaning |
+| --- | --- |
+| `4.8.1` | Example Grocy version tag, rebuilt on Mondays (UTC); mutable |
+| `4.8.1-20261221` | Example date-stamped tag; another build that day may overwrite it |
+| `latest` | Most recently published build; mutable |
+
+For reproducible deployments, pin an image digest (`image: ...@sha256:...`).
+Back up `/config` before updating. For a version-tag update, edit the Compose
+image tag, pull the image and recreate the Grocy service. Review digest changes
+as well as version changes.
+
+## Builds and maintenance
+
+The [GitHub Actions workflow](.github/workflows/build.yml) checks daily for new
+Grocy releases and rebuilds the current release on Mondays (UTC) to pick up
+available base-image updates. Builds run PHP/SQLite and HTTP smoke tests
+before publishing to GHCR. These tests do not replace application-level
+migration testing or vulnerability scanning.
+
+[Renovate](renovate.json) proposes dependency updates for review, including
+the LinuxServer base-image digest. Changes to `main` can trigger a build;
+documentation-only changes are excluded. Review updates and test against a
+backup before deploying them.
+
+## Security and contributions
+
+See [SECURITY.md](SECURITY.md) for private vulnerability reporting. For ordinary
+bugs or documentation improvements, open an issue or pull request. Grocy
+application issues belong in [grocy/grocy](https://github.com/grocy/grocy/issues).
+
+## License and credits
+
+The container scripts are distributed under GPL-3.0 as inherited from
+LinuxServer.io; see [LICENSE](LICENSE). Grocy itself is a separate project
+with its own [license](https://github.com/grocy/grocy/blob/master/LICENSE.md).
+Thanks to Dinth and the LinuxServer.io contributors for the foundation.
