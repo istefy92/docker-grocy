@@ -26,7 +26,7 @@ start_container() {
   address="$(docker port "$container" 80/tcp)"
   for _ in $(seq 1 90); do
     local status
-    status="$(curl --max-time 5 -s -o /dev/null -w '%{http_code}' "http://$address/" || true)"
+    status="$(curl --max-time 30 --max-redirs 5 -L -s -o /dev/null -w '%{http_code}' "http://$address/" || true)"
     if [[ "$status" == 200 || "$status" == 302 ]]; then
       if [[ "$(curl --max-time 5 -s -o /dev/null -w '%{http_code}' "http://$address/login" || true)" == 200 ]]; then
         return 0
