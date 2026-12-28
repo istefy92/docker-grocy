@@ -20,6 +20,8 @@ on:
       - '.github/workflows/debian.yml'
       - '.github/workflows/publish-debian.yml'
       - '.github/workflows/build.yml'
+      - '.github/workflows/publish-debian.yml'
+      - '.github/actions/trivy-report/**'
       - 'renovate.json'
       - '.github/workflows/compatibility.yml'
   schedule:
@@ -127,21 +129,24 @@ jobs:
         if: steps.v.outputs.build == 'true'
         run: bash tests/migration-test.sh grocy:test
 
-      - name: Build and push
+      - name: Scan grocy:test with Trivy
         if: steps.v.outputs.build == 'true'
-        uses: docker/build-push-action@v7
+        uses: ./.github/actions/trivy-report
         with:
-          context: .
-          push: true
-          tags: |
-            ${{ env.IMAGE }}:${{ steps.v.outputs.version }}
-            ${{ env.IMAGE }}:${{ steps.v.outputs.version }}-${{ steps.v.outputs.date }}
-            ${{ env.IMAGE }}:latest
-          build-args: |
-            GROCY_RELEASE=${{ steps.v.outputs.tag }}
-            VERSION=${{ steps.v.outputs.version }}-${{ steps.v.outputs.date }}
-            BUILD_DATE=${{ steps.v.outputs.build_date }}
-          cache-from: type=gha
+          image: grocy:test
+          report-name: alpine-build
+
+      - name: Push tested image
+        if: steps.v.outputs.build == 'true'
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          DATE: ${{ steps.v.outputs.date }}
+        run: |
+          set -euo pipefail
+          for tag in "$VERSION" "$VERSION-$DATE" latest; do
+            docker tag grocy:test "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+          done
 
       # GitHub disables scheduled workflows in public repos after 60 days
       # without repository activity. Grocy releases are often further apart
